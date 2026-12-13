@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Resume ATS Checker</title>
+<link rel="stylesheet" href="/style.css" />
+<script src="/vendor/chart.umd.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>📄 Resume ATS Checker</h1>
+      <p class="subtitle">Upload your resume to see how ATS-friendly it is — with a full scoring breakdown.</p>
+    </header>
+
+    <section id="upload-section" class="card">
+      <form id="upload-form">
+        <label id="drop-zone" for="resume-input">
+          <span id="drop-text">Drag & drop your resume here, or click to browse</span>
+          <span class="hint">PDF, DOCX, or TXT — max 5MB</span>
+        </label>
+        <input type="file" id="resume-input" name="resume" accept=".pdf,.docx,.txt" hidden />
+        <div id="file-name"></div>
+        <button type="submit" id="analyze-btn" disabled>Analyze Resume</button>
+      </form>
+      <div id="error-box" class="error hidden"></div>
+      <div id="loading" class="hidden">
+        <div class="spinner"></div>
+        <span>Analyzing resume…</span>
+      </div>
+    </section>
+
+    <section id="results" class="hidden">
+      <div class="card overview">
+        <div class="score-ring-wrap">
+          <canvas id="scoreRing" width="180" height="180"></canvas>
+          <div id="score-number" class="score-number"></div>
+        </div>
+        <div class="overview-text">
+          <h2 id="verdict-level"></h2>
+          <p id="verdict-message"></p>
+          <p class="meta" id="meta-line"></p>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <h3>Category Breakdown</h3>
+          <canvas id="categoryBar"></canvas>
+        </div>
+        <div class="card">
+          <h3>Score Radar</h3>
+          <canvas id="categoryRadar"></canvas>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <h3>✅ Found</h3>
+          <div id="found-list" class="tag-list"></div>
+        </div>
+        <div class="card">
+          <h3>⚠️ Missing / Weak Areas</h3>
+          <div id="missing-list" class="tag-list"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>💡 Suggestions to Improve</h3>
+        <ul id="suggestions-list"></ul>
+      </div>
+
+      <button id="reset-btn">Analyze Another Resume</button>
+    </section>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
