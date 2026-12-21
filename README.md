@@ -1,43 +1,85 @@
-# Resume ATS Checker
+# Resume ATS Checker: CI/CD with GitHub Actions, Trivy and Kubernetes
 
-Upload a resume (PDF, DOCX, or TXT) and get an ATS-friendliness score with a visual breakdown — score ring, category bar chart, radar chart, found/missing tags, and improvement suggestions.
+A Node.js/Express app that scores a resume (PDF, DOCX or TXT) for ATS friendliness, containerized with Docker and deployed to Kubernetes (Minikube) through a GitHub Actions pipeline.
 
-## How scoring works
+## Pipeline
 
-All analysis is done locally with rule-based heuristics (no external API calls), across 6 weighted categories totaling 100 points:
+```mermaid
+flowchart LR
+  A[Push to main] --> B[Build image]
+  B --> C{Trivy scan}
+  C -- fixable HIGH/CRITICAL --> X[Pipeline fails]
+  C -- pass --> D[Push to Docker Hub]
+  D --> E[Deploy via self-hosted runner]
+  E --> F[Minikube]
+```
 
-| Category | Points | Checks |
-|---|---|---|
-| Contact Info | 10 | Email, phone, LinkedIn, portfolio/GitHub link |
-| Resume Sections | 20 | Summary, Experience, Education, Skills, Projects, Certifications |
-| ATS Formatting | 20 | File format, word count, bullet usage, special-character density |
-| Keyword Relevance | 20 | Match against common technical/soft-skill keywords |
-| Achievements & Impact | 15 | Action verbs, quantifiable metrics (numbers/%) |
-| Readability & Style | 15 | Sentence length, avoidance of first-person pronouns |
+- Images are tagged with the commit SHA and `latest`
+- Trivy blocks the push and deployment on fixable HIGH or CRITICAL vulnerabilities
+- Rolling updates, with automatic rollback if the rollout fails
+- Readiness and liveness probes on `/health`
+- HPA: 2 to 3 pods at 50% CPU
+- Multi-stage Alpine image running as a non-root user
+
+## Tech stack
+
+Node.js, Express, Docker, Kubernetes, GitHub Actions, Trivy, Docker Hub
+
+## Project structure
+
+```
+src/        Express app, routes and scoring services
+public/     Web UI
+k8s/        Namespace, Deployment, Service, HPA
+Dockerfile  Multi-stage build
+```
 
 ## Run locally
 
 ```bash
-npm install
-npm start
-# open http://localhost:3000
+npm ci
+npm start          # http://localhost:3000
 ```
 
-## Run with Docker
+With Docker:
 
 ```bash
 docker build -t resume-ats-checker .
 docker run -p 3000:3000 resume-ats-checker
-# open http://localhost:3000
+```
+
+## Deploy with the pipeline
+
+1. Start Minikube and enable metrics: `minikube addons enable metrics-server`
+2. Register a [self-hosted runner](https://docs.github.com/en/actions/hosting-your-own-runners) on the same machine.
+3. Add the repository secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`.
+4. Put the workflow in `.github/workflows/cicd.yml`, and set your image name there and in `k8s/deployment.yaml`.
+5. Push to `main`.
+
+Open the app:
+
+```bash
+minikube service node-service -n my-flask-app --url
 ```
 
 ## API
 
-`POST /api/analyze` — multipart form field `resume` (PDF/DOCX/TXT, max 5MB). Returns JSON with `percentage`, `verdict`, `categories`, `details`, and `suggestions`.
+| Method | Path | Description |
+|---|---|---|
+| POST | `/api/analyze` | Multipart field `resume`, max 5 MB |
+| GET | `/health` | Health check |
 
-`GET /health` — health check, returns `{"status":"ok"}`.
+## Scoring
 
-## Notes
+Rule-based, with no external API calls.
 
-- Scanned/image-based PDFs won't extract text (no OCR) — use a text-based PDF or DOCX.
-- Keyword list in `src/services/atsScorer.js` currently leans DevOps/tech — edit `COMMON_TECH_KEYWORDS` to match a different role/field.
+| Category | Points |
+|---|---|
+| Contact info | 10 |
+| Resume sections | 20 |
+| ATS formatting | 20 |
+| Keyword relevance | 20 |
+| Achievements and impact | 15 |
+| Readability and style | 15 |
+
+Scanned (image-only) PDFs are not supported, as there is no OCR.
